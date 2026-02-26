@@ -4,7 +4,8 @@
 #include <QJsonArray>
 #include <QJsonObject>
 
-DatabaseManager::DatabaseManager() : m_db(nullptr) {
+DatabaseManager::DatabaseManager(QObject *parent) 
+    : QObject(parent), m_db(nullptr) {
 }
 
 DatabaseManager::~DatabaseManager() {

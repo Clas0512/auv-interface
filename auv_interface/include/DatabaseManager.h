@@ -3,6 +3,7 @@
 #include <QString>
 #include <QVector>
 #include <QDateTime>
+#include <QObject>
 #include <sqlite3.h>
 
 struct KeyboardLog {
@@ -12,9 +13,11 @@ struct KeyboardLog {
     QString description;
 };
 
-class DatabaseManager {
+class DatabaseManager : public QObject {
+    Q_OBJECT
+
 public:
-    DatabaseManager();
+    explicit DatabaseManager(QObject *parent = nullptr);
     ~DatabaseManager();
 
     // Initialize database
