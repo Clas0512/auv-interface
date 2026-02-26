@@ -5,6 +5,8 @@
 #include "PressureWidget.h"
 #include "SensorDataSimulator.h"
 #include "ThrusterController.h"
+#include "KeyboardLogsWidget.h"
+#include "CompassWidget.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -13,6 +15,7 @@
 #include <QResizeEvent>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QDoubleSpinBox>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -20,7 +23,10 @@ MainWindow::MainWindow(QWidget *parent)
     , m_reticleOverlay(nullptr)
     , m_dvlWidget(nullptr)
     , m_pressureWidget(nullptr)
+    , m_keyboardLogsWidget(nullptr)
+    , m_compassWidget(nullptr)
     , m_sensorSelector(nullptr)
+    , m_accelerationSpeedSpinBox(nullptr)
     , m_sensorSimulator(nullptr)
     , m_thrusterController(nullptr)
     , m_updateTimer(nullptr)
@@ -72,7 +78,7 @@ void MainWindow::setupUI() {
     
     // Right panel - Sensor data (floating, transparent, no boxes)
     auto *sensorPanel = new QWidget(centralWidget);
-    sensorPanel->setGeometry(width() - 320, 50, 300, 500);
+    sensorPanel->setGeometry(width() - 320, 50, 300, 600);
     sensorPanel->setAttribute(Qt::WA_TransparentForMouseEvents, false);
     
     auto *sensorLayout = new QVBoxLayout(sensorPanel);
@@ -82,6 +88,39 @@ void MainWindow::setupUI() {
     // Sensor selector dropdown (transparent style)
     setupSensorSelector();
     sensorLayout->addWidget(m_sensorSelector);
+    
+    // Acceleration speed control
+    auto *accelLabel = new QLabel("Acceleration (m/s):", centralWidget);
+    accelLabel->setStyleSheet("color: #00ffff; font-size: 11px;");
+    sensorLayout->addWidget(accelLabel);
+    
+    m_accelerationSpeedSpinBox = new QDoubleSpinBox(centralWidget);
+    m_accelerationSpeedSpinBox->setMinimum(0.1);
+    m_accelerationSpeedSpinBox->setMaximum(5.0);
+    m_accelerationSpeedSpinBox->setValue(2.0);
+    m_accelerationSpeedSpinBox->setSingleStep(0.1);
+    m_accelerationSpeedSpinBox->setDecimals(1);
+    m_accelerationSpeedSpinBox->setStyleSheet(R"(
+        QDoubleSpinBox {
+            background-color: rgba(0, 20, 40, 200);
+            color: #00ff00;
+            border: 1px solid #00ffff;
+            border-radius: 3px;
+            padding: 3px;
+            font-size: 11px;
+        }
+        QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+            background-color: rgba(0, 40, 80, 200);
+            border: none;
+            width: 16px;
+        }
+        QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+            background-color: rgba(0, 80, 120, 200);
+        }
+    )");
+    sensorLayout->addWidget(m_accelerationSpeedSpinBox);
+    connect(m_accelerationSpeedSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, &MainWindow::onAccelerationSpeedChanged);
     
     // DVL Widget
     m_dvlWidget = new DVLWidget(sensorPanel);
@@ -94,6 +133,18 @@ void MainWindow::setupUI() {
     sensorLayout->addWidget(m_pressureWidget);
     
     sensorLayout->addStretch();
+    
+    // Bottom left panel - Keyboard Logs
+    m_keyboardLogsWidget = new KeyboardLogsWidget(centralWidget);
+    m_keyboardLogsWidget->setGeometry(10, height() - 260, 250, 250);
+    m_keyboardLogsWidget->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    m_keyboardLogsWidget->setStyleSheet("background: transparent; border: none;");
+    
+    // Bottom right panel - Compass
+    m_compassWidget = new CompassWidget(centralWidget);
+    m_compassWidget->setGeometry(width() - 230, height() - 280, 220, 270);
+    m_compassWidget->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    m_compassWidget->setStyleSheet("background: transparent; border: none;");
 }
 
 void MainWindow::setupSensorSelector() {
@@ -152,53 +203,69 @@ void MainWindow::setupStyle() {
 
 void MainWindow::keyPressEvent(QKeyEvent *event) {
     bool thrustChanged = false;
+    QString keyName;
     
     switch (event->key()) {
     case Qt::Key_W:
         m_forwardPressed = true;
         thrustChanged = true;
+        keyName = "W";
         break;
     case Qt::Key_S:
         m_backwardPressed = true;
         thrustChanged = true;
+        keyName = "S";
         break;
     case Qt::Key_A:
         m_leftPressed = true;
         thrustChanged = true;
+        keyName = "A";
         break;
     case Qt::Key_D:
         m_rightPressed = true;
         thrustChanged = true;
+        keyName = "D";
         break;
     case Qt::Key_Up:
         m_upPressed = true;
         thrustChanged = true;
+        keyName = "UP";
         break;
     case Qt::Key_Down:
         m_downPressed = true;
         thrustChanged = true;
+        keyName = "DOWN";
         break;
     case Qt::Key_Left:
         // Left arrow = turn left (negative yaw)
         m_arrowLeftPressed = true;
         thrustChanged = true;
+        keyName = "LEFT";
         break;
     case Qt::Key_Right:
         // Right arrow = turn right (positive yaw)
         m_arrowRightPressed = true;
         thrustChanged = true;
+        keyName = "RIGHT";
         break;
     case Qt::Key_Q:
         m_upPressed = true;
         thrustChanged = true;
+        keyName = "Q";
         break;
     case Qt::Key_E:
         m_downPressed = true;
         thrustChanged = true;
+        keyName = "E";
         break;
     default:
         QMainWindow::keyPressEvent(event);
         return;
+    }
+    
+    // Log the key press
+    if (m_keyboardLogsWidget && !keyName.isEmpty()) {
+        m_keyboardLogsWidget->addLog(keyName);
     }
     
     if (thrustChanged && m_thrusterController) {
@@ -309,6 +376,16 @@ void MainWindow::resizeEvent(QResizeEvent *event) {
         auto *sensorPanel = m_dvlWidget->parentWidget();
         sensorPanel->setGeometry(width() - 320, 50, 300, height() - 100);
     }
+    
+    // Reposition keyboard logs to bottom left
+    if (m_keyboardLogsWidget) {
+        m_keyboardLogsWidget->setGeometry(10, height() - 260, 250, 250);
+    }
+    
+    // Reposition compass to bottom right
+    if (m_compassWidget) {
+        m_compassWidget->setGeometry(width() - 230, height() - 280, 220, 270);
+    }
 }
 
 void MainWindow::updateSensorData() {
@@ -358,7 +435,7 @@ void MainWindow::updateSensorData() {
     m_pressureWidget->setTemperature(pressureData.temperature);
     m_pressureWidget->setStatus(pressureData.status);
     
-    // Update Reticle overlay
+    // Update Reticle overlay and Compass
     auto navData = m_sensorSimulator->getNavigationData();
     double heading = navData.heading;
     if (m_thrusterController) {
@@ -370,6 +447,11 @@ void MainWindow::updateSensorData() {
     m_reticleOverlay->setRoll(navData.roll + (m_thrusterController ? m_thrusterController->getLateralThrust() * 5 : 0));
     m_reticleOverlay->setDepth(pressureData.depth);
     m_reticleOverlay->update();
+    
+    // Update Compass widget with heading
+    if (m_compassWidget) {
+        m_compassWidget->setHeading(heading);
+    }
     
     // Update camera
     m_cameraWidget->update();
@@ -400,5 +482,11 @@ void MainWindow::onSensorSelected(int index) {
         m_dvlWidget->setVisible(true);
         m_pressureWidget->setVisible(false);
         break;
+    }
+}
+
+void MainWindow::onAccelerationSpeedChanged(double value) {
+    if (m_thrusterController) {
+        m_thrusterController->setMaxVelocity(value);
     }
 }

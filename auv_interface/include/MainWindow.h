@@ -3,6 +3,8 @@
 #include <QMainWindow>
 #include <QTimer>
 #include <QComboBox>
+#include <QSpinBox>
+#include <QDoubleSpinBox>
 #include <memory>
 
 class CameraWidget;
@@ -11,6 +13,8 @@ class DVLWidget;
 class PressureWidget;
 class SensorDataSimulator;
 class ThrusterController;
+class KeyboardLogsWidget;
+class CompassWidget;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -27,6 +31,7 @@ protected:
 private slots:
     void updateSensorData();
     void onSensorSelected(int index);
+    void onAccelerationSpeedChanged(double value);
 
 private:
     void setupUI();
@@ -38,7 +43,10 @@ private:
     ReticleOverlay *m_reticleOverlay;
     DVLWidget *m_dvlWidget;
     PressureWidget *m_pressureWidget;
+    KeyboardLogsWidget *m_keyboardLogsWidget;
+    CompassWidget *m_compassWidget;
     QComboBox *m_sensorSelector;
+    QDoubleSpinBox *m_accelerationSpeedSpinBox;
     
     SensorDataSimulator *m_sensorSimulator;
     ThrusterController *m_thrusterController;

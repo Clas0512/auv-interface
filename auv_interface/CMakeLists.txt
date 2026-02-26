@@ -18,6 +18,8 @@ set(SOURCES
     src/PressureWidget.cpp
     src/SensorDataSimulator.cpp
     src/ThrusterController.cpp
+    src/KeyboardLogsWidget.cpp
+    src/CompassWidget.cpp
 )
 
 set(HEADERS
@@ -28,6 +30,8 @@ set(HEADERS
     include/PressureWidget.h
     include/SensorDataSimulator.h
     include/ThrusterController.h
+    include/KeyboardLogsWidget.h
+    include/CompassWidget.h
 )
 
 add_executable(auv_interface ${SOURCES} ${HEADERS})

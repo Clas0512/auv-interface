@@ -42,16 +42,24 @@ double ThrusterController::getHeadingRate() const {
     return m_yawRate * 30.0;  // Max 30 degrees per second
 }
 
+void ThrusterController::setMaxVelocity(double velocity) {
+    m_maxVelocity = qBound(0.1, velocity, 10.0);
+}
+
+void ThrusterController::setAcceleration(double acceleration) {
+    m_accelerationRate = qBound(0.1, acceleration, 5.0);
+}
+
 void ThrusterController::update(double deltaTime) {
     // Update velocities based on thruster inputs
-    double targetVx = m_forwardThrust * MAX_VELOCITY;
-    double targetVy = m_lateralThrust * MAX_VELOCITY;
-    double targetVz = m_verticalThrust * MAX_VELOCITY;
+    double targetVx = m_forwardThrust * m_maxVelocity;
+    double targetVy = m_lateralThrust * m_maxVelocity;
+    double targetVz = m_verticalThrust * m_maxVelocity;
 
     // Smooth acceleration
-    m_velocityX += (targetVx - m_velocityX) * ACCELERATION * deltaTime;
-    m_velocityY += (targetVy - m_velocityY) * ACCELERATION * deltaTime;
-    m_velocityZ += (targetVz - m_velocityZ) * ACCELERATION * deltaTime;
+    m_velocityX += (targetVx - m_velocityX) * m_accelerationRate * deltaTime;
+    m_velocityY += (targetVy - m_velocityY) * m_accelerationRate * deltaTime;
+    m_velocityZ += (targetVz - m_velocityZ) * m_accelerationRate * deltaTime;
 
     // Apply drag
     m_velocityX *= DRAG;

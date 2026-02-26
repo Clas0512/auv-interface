@@ -24,6 +24,12 @@ public:
     double getVelocityZ() const;
     double getHeadingRate() const;
 
+    // Acceleration/velocity settings (in m/s)
+    void setMaxVelocity(double velocity);  // Set max velocity in m/s
+    double getMaxVelocity() const { return m_maxVelocity; }
+    void setAcceleration(double acceleration);  // Set acceleration in m/s^2
+    double getAcceleration() const { return m_accelerationRate; }
+
     void update(double deltaTime);  // Update physics simulation
 
     // Camera offset for visual feedback
@@ -52,8 +58,11 @@ private:
     double m_cameraRotation = 0.0;
 
     // Physics constants
-    static constexpr double MAX_VELOCITY = 2.0;      // m/s
-    static constexpr double ACCELERATION = 1.0;      // m/s^2
+    static constexpr double DEFAULT_MAX_VELOCITY = 2.0;      // m/s
+    static constexpr double DEFAULT_ACCELERATION = 1.0;      // m/s^2
     static constexpr double DRAG = 0.9;              // damping factor
     static constexpr double MAX_CAMERA_OFFSET = 30.0; // pixels
+    
+    double m_maxVelocity = DEFAULT_MAX_VELOCITY;
+    double m_accelerationRate = DEFAULT_ACCELERATION;
 };
