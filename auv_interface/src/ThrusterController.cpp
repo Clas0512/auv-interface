@@ -1,0 +1,80 @@
+#include "ThrusterController.h"
+#include <QtMath>
+
+ThrusterController::ThrusterController(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void ThrusterController::setForwardThrust(double value) {
+    m_forwardThrust = qBound(-1.0, value, 1.0);
+    emit thrustersChanged();
+}
+
+void ThrusterController::setLateralThrust(double value) {
+    m_lateralThrust = qBound(-1.0, value, 1.0);
+    emit thrustersChanged();
+}
+
+void ThrusterController::setVerticalThrust(double value) {
+    m_verticalThrust = qBound(-1.0, value, 1.0);
+    emit thrustersChanged();
+}
+
+void ThrusterController::setYawRate(double value) {
+    m_yawRate = qBound(-1.0, value, 1.0);
+    emit thrustersChanged();
+}
+
+double ThrusterController::getVelocityX() const {
+    return m_velocityX;
+}
+
+double ThrusterController::getVelocityY() const {
+    return m_velocityY;
+}
+
+double ThrusterController::getVelocityZ() const {
+    return m_velocityZ;
+}
+
+double ThrusterController::getHeadingRate() const {
+    return m_yawRate * 30.0;  // Max 30 degrees per second
+}
+
+void ThrusterController::update(double deltaTime) {
+    // Update velocities based on thruster inputs
+    double targetVx = m_forwardThrust * MAX_VELOCITY;
+    double targetVy = m_lateralThrust * MAX_VELOCITY;
+    double targetVz = m_verticalThrust * MAX_VELOCITY;
+
+    // Smooth acceleration
+    m_velocityX += (targetVx - m_velocityX) * ACCELERATION * deltaTime;
+    m_velocityY += (targetVy - m_velocityY) * ACCELERATION * deltaTime;
+    m_velocityZ += (targetVz - m_velocityZ) * ACCELERATION * deltaTime;
+
+    // Apply drag
+    m_velocityX *= DRAG;
+    m_velocityY *= DRAG;
+    m_velocityZ *= DRAG;
+
+    // Update heading
+    m_heading += m_yawRate * 30.0 * deltaTime;
+    while (m_heading < 0) m_heading += 360;
+    while (m_heading >= 360) m_heading -= 360;
+
+    // Update camera offsets for visual feedback
+    // Camera lags behind movement to simulate inertia
+    double targetOffsetX = -m_velocityY * 10.0;  // Lateral movement shifts camera
+    double targetOffsetY = -m_velocityX * 10.0;  // Forward movement shifts camera
+    double targetRotation = -m_yawRate * 5.0;    // Rotation tilts camera
+
+    m_cameraOffsetX += (targetOffsetX - m_cameraOffsetX) * 2.0 * deltaTime;
+    m_cameraOffsetY += (targetOffsetY - m_cameraOffsetY) * 2.0 * deltaTime;
+    m_cameraRotation += (targetRotation - m_cameraRotation) * 2.0 * deltaTime;
+
+    // Clamp camera offsets
+    m_cameraOffsetX = qBound(-MAX_CAMERA_OFFSET, m_cameraOffsetX, MAX_CAMERA_OFFSET);
+    m_cameraOffsetY = qBound(-MAX_CAMERA_OFFSET, m_cameraOffsetY, MAX_CAMERA_OFFSET);
+    m_cameraRotation = qBound(-10.0, m_cameraRotation, 10.0);
+}

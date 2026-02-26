@@ -1,0 +1,60 @@
+#pragma once
+
+#include <QMainWindow>
+#include <QTimer>
+#include <QComboBox>
+#include <memory>
+
+class CameraWidget;
+class ReticleOverlay;
+class DVLWidget;
+class PressureWidget;
+class SensorDataSimulator;
+class ThrusterController;
+
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void keyReleaseEvent(QKeyEvent *event) override;
+
+private slots:
+    void updateSensorData();
+    void onSensorSelected(int index);
+
+private:
+    void setupUI();
+    void setupStyle();
+    void setupSensorSelector();
+    void updateThrusterControls();
+
+    CameraWidget *m_cameraWidget;
+    ReticleOverlay *m_reticleOverlay;
+    DVLWidget *m_dvlWidget;
+    PressureWidget *m_pressureWidget;
+    QComboBox *m_sensorSelector;
+    
+    SensorDataSimulator *m_sensorSimulator;
+    ThrusterController *m_thrusterController;
+    QTimer *m_updateTimer;
+    
+    // WASD controls - velocity
+    bool m_forwardPressed = false;      // W
+    bool m_backwardPressed = false;     // S
+    bool m_leftPressed = false;         // A
+    bool m_rightPressed = false;        // D
+    
+    // Arrow keys - heading (yaw)
+    bool m_arrowLeftPressed = false;    // Left arrow
+    bool m_arrowRightPressed = false;   // Right arrow
+    
+    // Vertical controls
+    bool m_upPressed = false;           // Up arrow or Q
+    bool m_downPressed = false;         // Down arrow or E
+};
