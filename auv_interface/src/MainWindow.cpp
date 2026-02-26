@@ -8,6 +8,8 @@
 #include "KeyboardLogsWidget.h"
 #include "CompassWidget.h"
 #include "SettingsPage.h"
+#include "DatabaseManager.h"
+#include "RestAPIServer.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -18,6 +20,7 @@
 #include <QLabel>
 #include <QDoubleSpinBox>
 #include <QTabWidget>
+#include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -33,6 +36,8 @@ MainWindow::MainWindow(QWidget *parent)
     , m_sensorSimulator(nullptr)
     , m_thrusterController(nullptr)
     , m_updateTimer(nullptr)
+    , m_dbManager(nullptr)
+    , m_restServer(nullptr)
 {
     setWindowTitle("AUV Control Interface");
     resize(1400, 900);
@@ -54,6 +59,22 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_updateTimer, &QTimer::timeout, this, &MainWindow::updateSensorData);
     m_updateTimer->start(50); // 20 Hz update rate
     
+    // Initialize database
+    m_dbManager = new DatabaseManager(this);
+    if (m_dbManager->initialize("auv_logs.db")) {
+        qDebug() << "Database initialized successfully";
+    } else {
+        qWarning() << "Failed to initialize database";
+    }
+    
+    // Initialize REST API server
+    m_restServer = new RestAPIServer(m_dbManager, this);
+    if (m_restServer->start(8080)) {
+        qDebug() << "REST API server started on port 8080";
+    } else {
+        qWarning() << "Failed to start REST API server";
+    }
+    
     // Start camera
     m_cameraWidget->startCamera();
 }
@@ -65,19 +86,45 @@ void MainWindow::setupUI() {
     m_tabWidget = new QTabWidget(this);
     setCentralWidget(m_tabWidget);
     
+    // Style the tab widget for better visibility
+    m_tabWidget->setStyleSheet(R"(
+        QTabWidget::pane {
+            border: 2px solid #00ffff;
+        }
+        QTabBar::tab {
+            background-color: rgba(0, 20, 40, 200);
+            color: #00ffff;
+            padding: 8px 20px;
+            margin: 2px;
+            border: 2px solid #00ffff;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 100px;
+        }
+        QTabBar::tab:selected {
+            background-color: rgba(0, 100, 150, 255);
+            color: #ffffff;
+            border: 2px solid #00ff00;
+        }
+        QTabBar::tab:hover {
+            background-color: rgba(0, 60, 100, 255);
+        }
+    )");
+    
     // ===== MAIN PAGE (Tab 1) =====
     setupMainPage();
     
     // ===== SETTINGS PAGE (Tab 2) =====
     m_settingsPage = new SettingsPage(m_thrusterController, this);
-    m_tabWidget->addTab(m_settingsPage, "Settings");
+    m_tabWidget->addTab(m_settingsPage, "⚙️ Settings");
     m_keyboardLogsWidget = m_settingsPage->getKeyboardLogsWidget();
 }
 
 void MainWindow::setupMainPage() {
     // Create main page widget
     auto *mainPageWidget = new QWidget(this);
-    m_tabWidget->addTab(mainPageWidget, "Main View");
+    m_tabWidget->addTab(mainPageWidget, "📹 Main View");
     
     // Full screen overlay layout - camera covers everything
     auto *overlayLayout = new QVBoxLayout(mainPageWidget);
@@ -242,9 +289,15 @@ void MainWindow::keyPressEvent(QKeyEvent *event) {
         return;
     }
     
-    // Log the key press
-    if (m_keyboardLogsWidget && !keyName.isEmpty()) {
-        m_keyboardLogsWidget->addLog(keyName);
+    // Log the key press to both UI and database
+    if (!keyName.isEmpty()) {
+        if (m_keyboardLogsWidget) {
+            m_keyboardLogsWidget->addLog(keyName);
+        }
+        // Also log to database
+        if (m_dbManager) {
+            m_dbManager->addLog(keyName, "Key press event");
+        }
     }
     
     if (thrustChanged && m_thrusterController) {

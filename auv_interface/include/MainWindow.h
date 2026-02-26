@@ -17,6 +17,8 @@ class ThrusterController;
 class KeyboardLogsWidget;
 class CompassWidget;
 class SettingsPage;
+class DatabaseManager;
+class RestAPIServer;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -59,6 +61,10 @@ private:
     SensorDataSimulator *m_sensorSimulator;
     ThrusterController *m_thrusterController;
     QTimer *m_updateTimer;
+    
+    // Database and REST API
+    DatabaseManager *m_dbManager;
+    RestAPIServer *m_restServer;
     
     // WASD controls - velocity
     bool m_forwardPressed = false;      // W
