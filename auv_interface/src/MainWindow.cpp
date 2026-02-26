@@ -7,6 +7,7 @@
 #include "ThrusterController.h"
 #include "KeyboardLogsWidget.h"
 #include "CompassWidget.h"
+#include "SettingsPage.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -16,6 +17,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QDoubleSpinBox>
+#include <QTabWidget>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -23,10 +25,11 @@ MainWindow::MainWindow(QWidget *parent)
     , m_reticleOverlay(nullptr)
     , m_dvlWidget(nullptr)
     , m_pressureWidget(nullptr)
-    , m_keyboardLogsWidget(nullptr)
     , m_compassWidget(nullptr)
     , m_sensorSelector(nullptr)
-    , m_accelerationSpeedSpinBox(nullptr)
+    , m_settingsPage(nullptr)
+    , m_keyboardLogsWidget(nullptr)
+    , m_tabWidget(nullptr)
     , m_sensorSimulator(nullptr)
     , m_thrusterController(nullptr)
     , m_updateTimer(nullptr)
@@ -58,27 +61,42 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow() = default;
 
 void MainWindow::setupUI() {
-    auto *centralWidget = new QWidget(this);
-    setCentralWidget(centralWidget);
+    // Create tab widget as central widget
+    m_tabWidget = new QTabWidget(this);
+    setCentralWidget(m_tabWidget);
+    
+    // ===== MAIN PAGE (Tab 1) =====
+    setupMainPage();
+    
+    // ===== SETTINGS PAGE (Tab 2) =====
+    m_settingsPage = new SettingsPage(m_thrusterController, this);
+    m_tabWidget->addTab(m_settingsPage, "Settings");
+    m_keyboardLogsWidget = m_settingsPage->getKeyboardLogsWidget();
+}
+
+void MainWindow::setupMainPage() {
+    // Create main page widget
+    auto *mainPageWidget = new QWidget(this);
+    m_tabWidget->addTab(mainPageWidget, "Main View");
     
     // Full screen overlay layout - camera covers everything
-    auto *overlayLayout = new QVBoxLayout(centralWidget);
+    auto *overlayLayout = new QVBoxLayout(mainPageWidget);
     overlayLayout->setContentsMargins(0, 0, 0, 0);
     overlayLayout->setSpacing(0);
     
     // Camera widget covers the entire screen
-    m_cameraWidget = new CameraWidget(centralWidget);
-    m_cameraWidget->setGeometry(centralWidget->rect());
+    m_cameraWidget = new CameraWidget(mainPageWidget);
+    m_cameraWidget->setGeometry(mainPageWidget->rect());
     overlayLayout->addWidget(m_cameraWidget, 1);
     
     // Reticle overlay on top of camera (full screen)
-    m_reticleOverlay = new ReticleOverlay(centralWidget);
+    m_reticleOverlay = new ReticleOverlay(mainPageWidget);
     m_reticleOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_reticleOverlay->setGeometry(centralWidget->rect());
+    m_reticleOverlay->setGeometry(mainPageWidget->rect());
     
     // Right panel - Sensor data (floating, transparent, no boxes)
-    auto *sensorPanel = new QWidget(centralWidget);
-    sensorPanel->setGeometry(width() - 320, 50, 300, 600);
+    auto *sensorPanel = new QWidget(mainPageWidget);
+    sensorPanel->setGeometry(mainPageWidget->width() - 320, 50, 300, 600);
     sensorPanel->setAttribute(Qt::WA_TransparentForMouseEvents, false);
     
     auto *sensorLayout = new QVBoxLayout(sensorPanel);
@@ -88,39 +106,6 @@ void MainWindow::setupUI() {
     // Sensor selector dropdown (transparent style)
     setupSensorSelector();
     sensorLayout->addWidget(m_sensorSelector);
-    
-    // Acceleration speed control
-    auto *accelLabel = new QLabel("Acceleration (m/s):", centralWidget);
-    accelLabel->setStyleSheet("color: #00ffff; font-size: 11px;");
-    sensorLayout->addWidget(accelLabel);
-    
-    m_accelerationSpeedSpinBox = new QDoubleSpinBox(centralWidget);
-    m_accelerationSpeedSpinBox->setMinimum(0.1);
-    m_accelerationSpeedSpinBox->setMaximum(5.0);
-    m_accelerationSpeedSpinBox->setValue(2.0);
-    m_accelerationSpeedSpinBox->setSingleStep(0.1);
-    m_accelerationSpeedSpinBox->setDecimals(1);
-    m_accelerationSpeedSpinBox->setStyleSheet(R"(
-        QDoubleSpinBox {
-            background-color: rgba(0, 20, 40, 200);
-            color: #00ff00;
-            border: 1px solid #00ffff;
-            border-radius: 3px;
-            padding: 3px;
-            font-size: 11px;
-        }
-        QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
-            background-color: rgba(0, 40, 80, 200);
-            border: none;
-            width: 16px;
-        }
-        QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
-            background-color: rgba(0, 80, 120, 200);
-        }
-    )");
-    sensorLayout->addWidget(m_accelerationSpeedSpinBox);
-    connect(m_accelerationSpeedSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-            this, &MainWindow::onAccelerationSpeedChanged);
     
     // DVL Widget
     m_dvlWidget = new DVLWidget(sensorPanel);
@@ -134,15 +119,9 @@ void MainWindow::setupUI() {
     
     sensorLayout->addStretch();
     
-    // Bottom left panel - Keyboard Logs
-    m_keyboardLogsWidget = new KeyboardLogsWidget(centralWidget);
-    m_keyboardLogsWidget->setGeometry(10, height() - 260, 250, 250);
-    m_keyboardLogsWidget->setAttribute(Qt::WA_TransparentForMouseEvents, false);
-    m_keyboardLogsWidget->setStyleSheet("background: transparent; border: none;");
-    
     // Bottom right panel - Compass
-    m_compassWidget = new CompassWidget(centralWidget);
-    m_compassWidget->setGeometry(width() - 230, height() - 280, 220, 270);
+    m_compassWidget = new CompassWidget(mainPageWidget);
+    m_compassWidget->setGeometry(mainPageWidget->width() - 230, mainPageWidget->height() - 280, 220, 270);
     m_compassWidget->setAttribute(Qt::WA_TransparentForMouseEvents, false);
     m_compassWidget->setStyleSheet("background: transparent; border: none;");
 }
@@ -482,11 +461,5 @@ void MainWindow::onSensorSelected(int index) {
         m_dvlWidget->setVisible(true);
         m_pressureWidget->setVisible(false);
         break;
-    }
-}
-
-void MainWindow::onAccelerationSpeedChanged(double value) {
-    if (m_thrusterController) {
-        m_thrusterController->setMaxVelocity(value);
     }
 }

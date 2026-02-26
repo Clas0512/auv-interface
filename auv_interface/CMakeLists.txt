@@ -20,6 +20,7 @@ set(SOURCES
     src/ThrusterController.cpp
     src/KeyboardLogsWidget.cpp
     src/CompassWidget.cpp
+    src/SettingsPage.cpp
 )
 
 set(HEADERS
@@ -32,6 +33,7 @@ set(HEADERS
     include/ThrusterController.h
     include/KeyboardLogsWidget.h
     include/CompassWidget.h
+    include/SettingsPage.h
 )
 
 add_executable(auv_interface ${SOURCES} ${HEADERS})

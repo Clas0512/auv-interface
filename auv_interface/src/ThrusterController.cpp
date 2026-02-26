@@ -43,11 +43,11 @@ double ThrusterController::getHeadingRate() const {
 }
 
 void ThrusterController::setMaxVelocity(double velocity) {
-    m_maxVelocity = qBound(0.1, velocity, 10.0);
+    m_maxVelocity = qBound(0.1, velocity, 20.0);  // Increased to 20.0 m/s
 }
 
 void ThrusterController::setAcceleration(double acceleration) {
-    m_accelerationRate = qBound(0.1, acceleration, 5.0);
+    m_accelerationRate = qBound(0.1, acceleration, 10.0);  // Increased to 10.0 m/s²
 }
 
 void ThrusterController::update(double deltaTime) {

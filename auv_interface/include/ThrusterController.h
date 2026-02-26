@@ -58,8 +58,8 @@ private:
     double m_cameraRotation = 0.0;
 
     // Physics constants
-    static constexpr double DEFAULT_MAX_VELOCITY = 2.0;      // m/s
-    static constexpr double DEFAULT_ACCELERATION = 1.0;      // m/s^2
+    static constexpr double DEFAULT_MAX_VELOCITY = 5.0;      // m/s (increased range)
+    static constexpr double DEFAULT_ACCELERATION = 2.0;      // m/s^2 (increased range)
     static constexpr double DRAG = 0.9;              // damping factor
     static constexpr double MAX_CAMERA_OFFSET = 30.0; // pixels
     

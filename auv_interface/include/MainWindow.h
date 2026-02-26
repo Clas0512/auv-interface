@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QSpinBox>
 #include <QDoubleSpinBox>
+#include <QTabWidget>
 #include <memory>
 
 class CameraWidget;
@@ -15,6 +16,7 @@ class SensorDataSimulator;
 class ThrusterController;
 class KeyboardLogsWidget;
 class CompassWidget;
+class SettingsPage;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -31,22 +33,28 @@ protected:
 private slots:
     void updateSensorData();
     void onSensorSelected(int index);
-    void onAccelerationSpeedChanged(double value);
 
 private:
     void setupUI();
     void setupStyle();
     void setupSensorSelector();
+    void setupMainPage();
     void updateThrusterControls();
 
+    // Main page widgets
     CameraWidget *m_cameraWidget;
     ReticleOverlay *m_reticleOverlay;
     DVLWidget *m_dvlWidget;
     PressureWidget *m_pressureWidget;
-    KeyboardLogsWidget *m_keyboardLogsWidget;
     CompassWidget *m_compassWidget;
     QComboBox *m_sensorSelector;
-    QDoubleSpinBox *m_accelerationSpeedSpinBox;
+    
+    // Settings page
+    SettingsPage *m_settingsPage;
+    KeyboardLogsWidget *m_keyboardLogsWidget;
+    
+    // Tab widget
+    QTabWidget *m_tabWidget;
     
     SensorDataSimulator *m_sensorSimulator;
     ThrusterController *m_thrusterController;
