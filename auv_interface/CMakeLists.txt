@@ -26,6 +26,7 @@ set(SOURCES
     src/SettingsPage.cpp
     src/DatabaseManager.cpp
     src/RestAPIServer.cpp
+    src/NavigationMapWidget.cpp
 )
 
 set(HEADERS
@@ -41,6 +42,7 @@ set(HEADERS
     include/SettingsPage.h
     include/DatabaseManager.h
     include/RestAPIServer.h
+    include/NavigationMapWidget.h
 )
 
 add_executable(auv_interface ${SOURCES} ${HEADERS})

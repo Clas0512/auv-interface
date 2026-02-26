@@ -19,6 +19,7 @@ class CompassWidget;
 class SettingsPage;
 class DatabaseManager;
 class RestAPIServer;
+class NavigationMapWidget;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -49,6 +50,7 @@ private:
     DVLWidget *m_dvlWidget;
     PressureWidget *m_pressureWidget;
     CompassWidget *m_compassWidget;
+    NavigationMapWidget *m_navigationMap;
     QComboBox *m_sensorSelector;
     
     // Settings page
@@ -65,6 +67,10 @@ private:
     // Database and REST API
     DatabaseManager *m_dbManager;
     RestAPIServer *m_restServer;
+    
+    // Navigation tracking
+    double m_navigationX = 0.0;
+    double m_navigationY = 0.0;
     
     // WASD controls - velocity
     bool m_forwardPressed = false;      // W

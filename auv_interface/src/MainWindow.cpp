@@ -10,6 +10,7 @@
 #include "SettingsPage.h"
 #include "DatabaseManager.h"
 #include "RestAPIServer.h"
+#include "NavigationMapWidget.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -23,6 +24,7 @@
 #include <QDebug>
 #include <QStandardPaths>
 #include <QDir>
+#include <cmath>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -31,6 +33,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_dvlWidget(nullptr)
     , m_pressureWidget(nullptr)
     , m_compassWidget(nullptr)
+    , m_navigationMap(nullptr)
     , m_sensorSelector(nullptr)
     , m_settingsPage(nullptr)
     , m_keyboardLogsWidget(nullptr)
@@ -178,6 +181,12 @@ void MainWindow::setupMainPage() {
     sensorLayout->addWidget(m_pressureWidget);
     
     sensorLayout->addStretch();
+    
+    // Bottom left panel - Navigation Map
+    m_navigationMap = new NavigationMapWidget(m_thrusterController, mainPageWidget);
+    m_navigationMap->setGeometry(10, mainPageWidget->height() - 320, 400, 310);
+    m_navigationMap->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    m_navigationMap->setStyleSheet("background: transparent; border: none;");
     
     // Bottom right panel - Compass
     m_compassWidget = new CompassWidget(mainPageWidget);
@@ -427,6 +436,11 @@ void MainWindow::resizeEvent(QResizeEvent *event) {
         m_keyboardLogsWidget->setGeometry(10, height() - 260, 250, 250);
     }
     
+    // Reposition navigation map to bottom left
+    if (m_navigationMap) {
+        m_navigationMap->setGeometry(10, height() - 320, 400, 310);
+    }
+    
     // Reposition compass to bottom right
     if (m_compassWidget) {
         m_compassWidget->setGeometry(width() - 230, height() - 280, 220, 270);
@@ -437,6 +451,26 @@ void MainWindow::updateSensorData() {
     // Update thruster physics
     if (m_thrusterController) {
         m_thrusterController->update(0.05);  // 50ms delta time
+        
+        // Update navigation map with position tracking
+        // Integrate velocity to get position
+        double vx = m_thrusterController->getVelocityX();
+        double vy = m_thrusterController->getVelocityY();
+        double heading = m_thrusterController->getHeading();
+        
+        // Convert velocity to world coordinates based on heading
+        double headingRad = heading * M_PI / 180.0;
+        double worldVx = vx * cos(headingRad) - vy * sin(headingRad);
+        double worldVy = vx * sin(headingRad) + vy * cos(headingRad);
+        
+        // Integrate position (0.05s delta time)
+        m_navigationX += worldVx * 0.05;
+        m_navigationY += worldVy * 0.05;
+        
+        // Update navigation map
+        if (m_navigationMap) {
+            m_navigationMap->updatePosition(m_navigationX, m_navigationY, heading);
+        }
         
         // Apply camera movement based on thrusters
         m_cameraWidget->setOffsetX(m_thrusterController->getCameraOffsetX());
@@ -482,10 +516,9 @@ void MainWindow::updateSensorData() {
     
     // Update Reticle overlay and Compass
     auto navData = m_sensorSimulator->getNavigationData();
-    double heading = navData.heading;
-    if (m_thrusterController) {
-        heading += m_thrusterController->getCameraRotation() * 2;
-    }
+    // Use ThrusterController's actual heading based on input controls
+    double heading = m_thrusterController ? m_thrusterController->getHeading() : navData.heading;
+    
     m_reticleOverlay->setAltitude(dvlData.altitude);
     m_reticleOverlay->setHeading(heading);
     m_reticleOverlay->setPitch(navData.pitch + (m_thrusterController ? m_thrusterController->getForwardThrust() * 5 : 0));

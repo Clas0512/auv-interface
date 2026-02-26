@@ -23,6 +23,7 @@ public:
     double getVelocityY() const;
     double getVelocityZ() const;
     double getHeadingRate() const;
+    double getHeading() const { return m_heading; }
 
     // Acceleration/velocity settings (in m/s)
     void setMaxVelocity(double velocity);  // Set max velocity in m/s
