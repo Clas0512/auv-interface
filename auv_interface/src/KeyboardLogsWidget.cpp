@@ -1,4 +1,5 @@
 #include "KeyboardLogsWidget.h"
+#include "DatabaseManager.h"
 #include <QVBoxLayout>
 #include <QPainter>
 #include <QDateTime>
@@ -9,8 +10,6 @@ KeyboardLogsWidget::KeyboardLogsWidget(QWidget *parent)
     , m_logsLabel(nullptr)
 {
     setupUI();
-    // Display initial value '1' in logs
-    addLog("1");
 }
 
 void KeyboardLogsWidget::setupUI() {
@@ -45,7 +44,10 @@ void KeyboardLogsWidget::setupUI() {
 }
 
 void KeyboardLogsWidget::addLog(const QString &logMessage) {
-    m_logs.prepend(logMessage);
+    // Format log with timestamp
+    QString timestamp = QDateTime::currentDateTime().toString("hh:mm:ss");
+    QString formattedLog = QString("[%1] %2").arg(timestamp, logMessage);
+    m_logs.prepend(formattedLog);
     if (m_logs.size() > MAX_LOGS) {
         m_logs.removeLast();
     }
@@ -63,6 +65,27 @@ void KeyboardLogsWidget::updateDisplay() {
         displayText += log + "\n";
     }
     m_logsLabel->setText(displayText);
+}
+
+void KeyboardLogsWidget::loadLogsFromDatabase(DatabaseManager *dbManager) {
+    if (!dbManager) return;
+    
+    // Clear current logs
+    m_logs.clear();
+    
+    // Load logs from database (get last 10)
+    auto logs = dbManager->getLogs(MAX_LOGS);
+    
+    // Add logs in reverse order (most recent first)
+    for (int i = logs.size() - 1; i >= 0; --i) {
+        const auto &log = logs[i];
+        QString logEntry = QString("[%1] %2")
+            .arg(log.timestamp.toString("hh:mm:ss"))
+            .arg(log.keyName);
+        m_logs.append(logEntry);
+    }
+    
+    updateDisplay();
 }
 
 void KeyboardLogsWidget::paintEvent(QPaintEvent *event) {

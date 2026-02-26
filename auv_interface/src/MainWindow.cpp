@@ -21,6 +21,8 @@
 #include <QDoubleSpinBox>
 #include <QTabWidget>
 #include <QDebug>
+#include <QStandardPaths>
+#include <QDir>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -59,12 +61,18 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_updateTimer, &QTimer::timeout, this, &MainWindow::updateSensorData);
     m_updateTimer->start(50); // 20 Hz update rate
     
-    // Initialize database
+    // Initialize database with persistent path
+    QString dbPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/auv_logs.db";
+    QDir dbDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    if (!dbDir.exists()) {
+        dbDir.mkpath(".");
+    }
+    
     m_dbManager = new DatabaseManager(this);
-    if (m_dbManager->initialize("auv_logs.db")) {
-        qDebug() << "Database initialized successfully";
+    if (m_dbManager->initialize(dbPath)) {
+        qDebug() << "Database initialized successfully at:" << dbPath;
     } else {
-        qWarning() << "Failed to initialize database";
+        qWarning() << "Failed to initialize database at:" << dbPath;
     }
     
     // Initialize REST API server
@@ -73,6 +81,11 @@ MainWindow::MainWindow(QWidget *parent)
         qDebug() << "REST API server started on port 8080";
     } else {
         qWarning() << "Failed to start REST API server";
+    }
+    
+    // Load existing logs from database into KeyboardLogsWidget
+    if (m_keyboardLogsWidget && m_dbManager) {
+        m_keyboardLogsWidget->loadLogsFromDatabase(m_dbManager);
     }
     
     // Start camera

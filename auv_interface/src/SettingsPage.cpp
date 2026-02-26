@@ -64,7 +64,8 @@ void SettingsPage::setupUI() {
     m_maxVelocitySpinBox = new QDoubleSpinBox(this);
     m_maxVelocitySpinBox->setMinimum(0.1);
     m_maxVelocitySpinBox->setMaximum(20.0);  // Increased range
-    m_maxVelocitySpinBox->setValue(2.0);
+    // Load current value from ThrusterController
+    m_maxVelocitySpinBox->setValue(m_thrusterController ? m_thrusterController->getMaxVelocity() : 5.0);
     m_maxVelocitySpinBox->setSingleStep(0.5);
     m_maxVelocitySpinBox->setDecimals(1);
     m_maxVelocitySpinBox->setStyleSheet(R"(
@@ -113,7 +114,8 @@ void SettingsPage::setupUI() {
     m_accelerationSpinBox = new QDoubleSpinBox(this);
     m_accelerationSpinBox->setMinimum(0.1);
     m_accelerationSpinBox->setMaximum(10.0);  // Increased range
-    m_accelerationSpinBox->setValue(1.0);
+    // Load current value from ThrusterController
+    m_accelerationSpinBox->setValue(m_thrusterController ? m_thrusterController->getAcceleration() : 2.0);
     m_accelerationSpinBox->setSingleStep(0.5);
     m_accelerationSpinBox->setDecimals(1);
     m_accelerationSpinBox->setStyleSheet(R"(

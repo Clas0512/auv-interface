@@ -4,6 +4,8 @@
 #include <QLabel>
 #include <QList>
 
+class DatabaseManager;
+
 class KeyboardLogsWidget : public QWidget {
     Q_OBJECT
 
@@ -12,6 +14,7 @@ public:
 
     void addLog(const QString &logMessage);
     void clearLogs();
+    void loadLogsFromDatabase(DatabaseManager *dbManager);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
