@@ -51,9 +51,20 @@ void ThrusterController::setAcceleration(double acceleration) {
 }
 
 void ThrusterController::update(double deltaTime) {
-    // Update velocities based on thruster inputs
-    double targetVx = m_forwardThrust * m_maxVelocity;
-    double targetVy = m_lateralThrust * m_maxVelocity;
+    // Update heading first (so we can use it for thrust transformation)
+    m_heading += m_yawRate * 30.0 * deltaTime;
+    while (m_heading < 0) m_heading += 360;
+    while (m_heading >= 360) m_heading -= 360;
+    
+    // Calculate target velocities in body-relative coordinates
+    // Forward thrust (W key) and lateral thrust (A/D keys) are relative to submarine heading
+    double forwardSpeed = m_forwardThrust * m_maxVelocity;
+    double lateralSpeed = m_lateralThrust * m_maxVelocity;
+    
+    // Transform body-relative velocities to world coordinates based on heading
+    double headingRad = m_heading * M_PI / 180.0;
+    double targetVx = forwardSpeed * cos(headingRad) - lateralSpeed * sin(headingRad);
+    double targetVy = forwardSpeed * sin(headingRad) + lateralSpeed * cos(headingRad);
     double targetVz = m_verticalThrust * m_maxVelocity;
 
     // Smooth acceleration
@@ -65,11 +76,6 @@ void ThrusterController::update(double deltaTime) {
     m_velocityX *= DRAG;
     m_velocityY *= DRAG;
     m_velocityZ *= DRAG;
-
-    // Update heading
-    m_heading += m_yawRate * 30.0 * deltaTime;
-    while (m_heading < 0) m_heading += 360;
-    while (m_heading >= 360) m_heading -= 360;
 
     // Update camera offsets for visual feedback
     // Camera lags behind movement to simulate inertia

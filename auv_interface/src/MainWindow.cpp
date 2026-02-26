@@ -453,19 +453,14 @@ void MainWindow::updateSensorData() {
         m_thrusterController->update(0.05);  // 50ms delta time
         
         // Update navigation map with position tracking
-        // Integrate velocity to get position
+        // Get velocities (already in world coordinates)
         double vx = m_thrusterController->getVelocityX();
         double vy = m_thrusterController->getVelocityY();
         double heading = m_thrusterController->getHeading();
         
-        // Convert velocity to world coordinates based on heading
-        double headingRad = heading * M_PI / 180.0;
-        double worldVx = vx * cos(headingRad) - vy * sin(headingRad);
-        double worldVy = vx * sin(headingRad) + vy * cos(headingRad);
-        
         // Integrate position (0.05s delta time)
-        m_navigationX += worldVx * 0.05;
-        m_navigationY += worldVy * 0.05;
+        m_navigationX += vx * 0.05;
+        m_navigationY += vy * 0.05;
         
         // Update navigation map
         if (m_navigationMap) {
